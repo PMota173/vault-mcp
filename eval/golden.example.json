@@ -1,0 +1,7 @@
+[
+  { "kind": "proper noun", "q": "what did I learn from the interview at Acme", "expect": ["Diário/2026-07-24.md"] },
+  { "kind": "paraphrase", "q": "the part of job interviews where I struggled", "expect": ["Diário/2026-07-24.md"] },
+  { "kind": "personal", "q": "what do I want from my career in the next few years", "expect": ["Sobre mim.md"] },
+  { "kind": "PT→EN", "q": "chatbot de suporte que atende 3000 conversas por mês", "expect": ["Profissional/Projetos/Support Chatbot.md"] },
+  { "kind": "factual", "q": "which page am I on in the book I'm reading", "expect": ["Leituras/Book.md"] }
+]

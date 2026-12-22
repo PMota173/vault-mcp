@@ -1,0 +1,15 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "vault-mcp",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "vars": { "GITHUB_REPO": "<owner>/<vault-repo>", "PUBLIC_URL": "https://vault-mcp.<your-subdomain>.workers.dev" },
+  // copy to wrangler.jsonc and fill in the ids from `wrangler kv namespace create` / `wrangler d1 create`
+  "kv_namespaces": [{ "binding": "OAUTH_KV", "id": "<kv-namespace-id>" }],
+  "d1_databases": [{ "binding": "DB", "database_name": "vault-mcp", "database_id": "<d1-database-id>" }],
+  "vectorize": [{ "binding": "VECTORIZE", "index_name": "vault-mcp" }],
+  "ai": { "binding": "AI" },
+  "triggers": { "crons": ["0 6 * * *"] },
+  "observability": { "enabled": true }
+}
