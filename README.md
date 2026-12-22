@@ -24,7 +24,7 @@ A second brain only helps if the AI you talk to can read it. Local MCP servers w
 - **Measured search.** Multilingual semantic search, chosen by a retrieval eval on a real vault: 93% Recall@1, MRR 0.95 ([details](#retrieval-eval)).
 - **Your conventions.** Folders, daily notes, profile note and skills are config, not code.
 
-<p align="center"><img src="docs/assets/graph.svg" alt="Link graph of the demo vault, Obsidian style" width="760"></p>
+<p align="center"><img src="docs/assets/graph.svg" alt="Illustrative Obsidian-style graph of a large vault: clusters of linked notes coloured by folder" width="900"></p>
 
 ## What you can ask
 
