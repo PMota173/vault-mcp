@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { normalizePath, isProtected, isIndexable, VaultError } from "../src/paths";
-import { applyEdits, chunkNote, parseNote, renderTemplate } from "../src/markdown";
+import { applyEdits, chunkNote, parseNote, renderTemplate, localDate } from "../src/markdown";
 import { ftsQuery, rrf } from "../src/rank";
+import { setConfig } from "../src/config";
+import { PT_CONFIG } from "./fixture-config";
+
+setConfig(PT_CONFIG);
 
 describe("paths", () => {
   it.each(["../x.md", "/etc/x.md", "a/../b.md", ".obsidian/app.json", ".obsidian/x.md", ".claude/skills/x.md", "Foo.MD", "nota.txt", "", "a//b.md"])(
@@ -70,6 +74,15 @@ describe("renderTemplate", () => {
     const tpl = 'created: <% tp.date.now("YYYY-MM-DD") %>\n# <% tp.date.now("ddd, DD/MM/YY") %>';
     // 2026-07-25 02:00 UTC is still 24/07 (Friday) in São Paulo
     expect(renderTemplate(tpl, new Date("2026-07-25T02:00:00Z"))).toBe("created: 2026-07-24\n# sex, 24/07/26");
+  });
+});
+
+describe("localDate", () => {
+  it("uses the configured timezone and locale", () => {
+    setConfig({ timezone: "UTC", locale: "en-US" });
+    expect(localDate(new Date("2026-07-25T02:00:00Z"))).toMatchObject({ YYYY: "2026", MM: "07", DD: "25", ddd: "Sat" });
+    setConfig(PT_CONFIG);
+    expect(localDate(new Date("2026-07-25T02:00:00Z")).ddd).toBe("sex");
   });
 });
 

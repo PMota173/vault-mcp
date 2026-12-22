@@ -1,3 +1,4 @@
+import { config } from "./config";
 import { parse as parseYaml } from "yaml";
 import { VaultError } from "./paths";
 
@@ -107,20 +108,19 @@ export function applyEdits(text: string, edits: Edit[]): string {
   return text;
 }
 
-// Portuguese weekday abbreviations, as the vault's daily-note template renders them
-const DIAS = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
-
-/** Today's date parts in São Paulo. */
-export function spDate(now = new Date()) {
-  const f = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit", weekday: "short" });
-  const p = Object.fromEntries(f.formatToParts(now).map((x) => [x.type, x.value]));
-  const wd = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(p.weekday);
-  return { YYYY: p.year, MM: p.month, DD: p.day, YY: p.year.slice(2), ddd: DIAS[wd] };
+/** Date parts in the vault's timezone; ddd is the locale's short weekday without a trailing dot (pt-BR "sex." → "sex"). */
+export function localDate(now = new Date()) {
+  const { timezone, locale } = config();
+  const p = Object.fromEntries(
+    new Intl.DateTimeFormat("en-CA", { timeZone: timezone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(now).map((x) => [x.type, x.value]),
+  );
+  const ddd = new Intl.DateTimeFormat(locale, { timeZone: timezone, weekday: "short" }).format(now).replace(/\.$/, "");
+  return { YYYY: p.year, MM: p.month, DD: p.day, YY: p.year.slice(2), ddd };
 }
 
 /** Replaces Templater's tp.date.now("FMT") calls; only the tokens our templates use. */
 export function renderTemplate(tpl: string, now = new Date()): string {
-  const d = spDate(now);
+  const d = localDate(now);
   return tpl.replace(/<%\s*tp\.date\.now\(["']([^"']+)["']\)\s*%>/g, (_, fmt: string) =>
     fmt.replace(/YYYY|ddd|MM|DD|YY/g, (t) => d[t as keyof typeof d]),
   );

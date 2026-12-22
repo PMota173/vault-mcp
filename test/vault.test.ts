@@ -2,6 +2,10 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { ConflictError, type FileRef, type Repo } from "../src/github";
 import { appendText, appendToNote, createNote, editNote, moveNote } from "../src/vault";
 import { VaultError } from "../src/paths";
+import { setConfig } from "../src/config";
+import { PT_CONFIG } from "./fixture-config";
+
+setConfig(PT_CONFIG);
 
 class FakeRepo implements Repo {
   files = new Map<string, string>();

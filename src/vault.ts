@@ -1,12 +1,16 @@
+import { config } from "./config";
 import { ConflictError, type Repo } from "./github";
 import { applyEdits, parseNote, renderTemplate, type Edit } from "./markdown";
 import { assertNoTemplaterCode, assertWritable, isProtected, normalizePath, VaultError } from "./paths";
 
 export const MAX_BYTES = 200_000;
-const DAILY = /^Diário\/\d{4}-\d{2}-\d{2}\.md$/;
+const dailyDate = (p: string) => {
+  const m = /^(.+)\/(\d{4}-\d{2}-\d{2})\.md$/.exec(p);
+  return m && m[1] === config().dailyFolder ? m[2] : null;
+};
 
 export interface WriteOpts {
-  /** Only write_profissional sets this. */
+  /** Only write_protected sets this. */
   allowProtected?: boolean;
 }
 
@@ -21,8 +25,8 @@ function check(path: string, opts: WriteOpts): string {
   const p = normalizePath(path);
   assertWritable(p);
   if (isProtected(p) && !opts.allowProtected)
-    throw new VaultError(`"${p}" is in Profissional/, which is protected. Use write_profissional (asks for the owner's approval).`);
-  if (!isProtected(p) && opts.allowProtected) throw new VaultError(`write_profissional only writes to Profissional/.`);
+    throw new VaultError(`"${p}" is in ${config().protectedFolder}/, which is protected. Use write_protected (asks for the owner's approval).`);
+  if (!isProtected(p) && opts.allowProtected) throw new VaultError(`write_protected only writes to ${config().protectedFolder}/.`);
   return p;
 }
 
@@ -36,8 +40,8 @@ export async function createNote(repo: Repo, path: string, content: string, opts
   assertNoTemplaterCode(content);
   if (!isProtected(p)) {
     const { fm } = parseNote(p, content);
-    if (!fm.type || !fm.created || !fm.tags)
-      throw new VaultError("A new note needs frontmatter with tags, type and created (YYYY-MM-DD). See get_skill('dump').");
+    const missing = config().requiredFrontmatter.filter((k) => fm[k] === undefined || fm[k] === null);
+    if (missing.length) throw new VaultError(`A new note needs frontmatter with: ${missing.join(", ")} (created as YYYY-MM-DD).`);
   }
   if (await repo.get(p)) throw new VaultError(`"${p}" already exists. Use read_note + edit_note or append_to_note.`);
   try {
@@ -89,10 +93,11 @@ export async function appendToNote(repo: Repo, path: string, text: string, headi
     let cur = await repo.get(p);
     let base = cur?.text;
     if (!cur) {
-      if (!DAILY.test(p)) throw new VaultError(`"${p}" does not exist. Use create_note.`);
-      const tpl = await repo.get("Templates/Diário.md");
-      const day = new Date(`${p.slice(7, 17)}T12:00:00-03:00`); // the note's own date, not today
-      base = renderTemplate(tpl?.text ?? '---\ntags: [diario]\ntype: pessoal\ncreated: <% tp.date.now("YYYY-MM-DD") %>\n---\n', day);
+      const date = dailyDate(p);
+      if (!date) throw new VaultError(`"${p}" does not exist. Use create_note.`);
+      const tpl = await repo.get(config().dailyTemplate);
+      const day = new Date(`${date}T12:00:00Z`); // the note's own date, not today; noon UTC is that date in any timezone within ±11h
+      base = renderTemplate(tpl?.text ?? '---\ncreated: <% tp.date.now("YYYY-MM-DD") %>\n---\n', day);
     }
     assertNoTemplaterCode(base!); // a tampered template must not smuggle code into a new note
     const next = appendText(base!, text, heading);

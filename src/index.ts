@@ -5,6 +5,7 @@ import type { Env, Props } from "./env";
 import { GitHubRepo } from "./github";
 import { reconcile } from "./index-store";
 import { buildServer } from "./tools";
+import { setConfig } from "./config";
 
 const apiHandler = {
   async fetch(req: Request, env: Env, ctx: ExecutionContext & { props?: Props }): Promise<Response> {
@@ -31,8 +32,12 @@ const getProvider = (env: Env) =>
   }));
 
 export default {
-  fetch: (req: Request, env: Env, ctx: ExecutionContext) => getProvider(env).fetch(req, env, ctx),
+  fetch(req: Request, env: Env, ctx: ExecutionContext) {
+    setConfig(env.VAULT_CONFIG); // indexing (webhook, admin) reads it too, not only the MCP tools
+    return getProvider(env).fetch(req, env, ctx);
+  },
   async scheduled(_c: ScheduledController, env: Env, ctx: ExecutionContext) {
+    setConfig(env.VAULT_CONFIG);
     ctx.waitUntil(reconcile(env, new GitHubRepo(env.GITHUB_TOKEN.trim(), env.GITHUB_REPO)).then((r) => console.log("reconcile", r)));
   },
 };

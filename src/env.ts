@@ -16,6 +16,7 @@ export interface Env {
   CONSENT_SECRET: string; // 32+ chars, remembers consent per client
   EMBED_MODEL?: string;
   RERANK?: string; // "on" enables the reranker (off by default: it hurt PT→EN in the eval)
+  VAULT_CONFIG?: Partial<import("./config").VaultConfig>; // vault conventions, see src/config.ts
   SEARCH_MODE?: string; // semantic (default) | hybrid | keyword
 }
 
