@@ -33,9 +33,9 @@ async function run<T>(fn: () => Promise<T>) {
 const READ = { readOnlyHint: true, openWorldHint: false } as const;
 const WRITE = { readOnlyHint: false, destructiveHint: false, openWorldHint: false } as const;
 const filters = {
-  folder: z.string().optional().describe("Prefixo de pasta, ex.: Diário, Pessoal, Profissional/Projetos"),
+  folder: z.string().optional().describe("Folder prefix, e.g. Diário, Pessoal, Profissional/Projetos"),
   type: z.enum(["estudo", "projeto", "pessoal", "profissional", "referencia", "leitura"]).optional(),
-  tag: z.string().optional().describe("Tag; inclui subtags (\"leitura\" pega \"leitura/ficcao\")"),
+  tag: z.string().optional().describe("Tag; includes subtags (\"leitura\" matches \"leitura/ficcao\")"),
 };
 
 export function buildServer(env: Env): McpServer {
@@ -96,7 +96,7 @@ export function buildServer(env: Env): McpServer {
       description: "Lists notes by frontmatter metadata (like Dataview). E.g. projects in progress, books being read, daily notes since a date.",
       inputSchema: z.object({
         ...filters,
-        status: z.string().optional().describe("ideia, em-andamento, pausado, concluido, abandonado, lendo, quero-ler..."),
+        status: z.string().optional().describe("Frontmatter status value, e.g. ideia, em-andamento, pausado, concluido, abandonado, lendo, quero-ler"),
         since: z.string().optional().describe("created >= YYYY-MM-DD"),
         limit: z.number().int().min(1).max(500).optional(),
       }),
