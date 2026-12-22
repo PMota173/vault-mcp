@@ -1,7 +1,7 @@
 {
   "name": "vault-mcp",
   "version": "1.0.0",
-  "description": "",
+  "description": "Remote MCP server that gives any AI client semantic search and safe writes over an Obsidian vault, on Cloudflare Workers' free tier.",
   "main": "index.js",
   "directories": {
     "doc": "docs"
@@ -11,9 +11,16 @@
     "deploy": "wrangler deploy",
     "typecheck": "tsc --noEmit"
   },
-  "keywords": [],
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "obsidian",
+    "rag",
+    "cloudflare-workers",
+    "second-brain"
+  ],
   "author": "",
-  "license": "ISC",
+  "license": "MIT",
   "type": "module",
   "dependencies": {
     "@cloudflare/workers-oauth-provider": "^1.5.0",

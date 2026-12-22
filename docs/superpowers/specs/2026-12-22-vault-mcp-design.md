@@ -1,6 +1,6 @@
 # Vault MCP: design
 
-Date: 2026-12-22 · Status: draft for approval
+Date: 2026-12-22 · Status: implemented. This is the original design for the author's vault; since then the vault conventions moved to `VAULT_CONFIG` (`src/config.ts`), `write_profissional` became `write_protected`, and the default search became semantic-only after the retrieval eval.
 
 ## 1. Intent and rationale
 

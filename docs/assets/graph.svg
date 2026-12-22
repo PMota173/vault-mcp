@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 460" font-family="Inter, -apple-system, Segoe UI, sans-serif">
+<defs><radialGradient id="bg" cx="50%" cy="45%" r="75%"><stop offset="0" stop-color="#262630"/><stop offset="1" stop-color="#16161c"/></radialGradient>
+<filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+<rect width="900" height="460" rx="16" fill="url(#bg)"/>
+<line x1="162.6" y1="233.0" x2="288.8" y2="315.2" stroke="#5c5c6e" stroke-opacity=".7" stroke-width="1.4"/>
+<line x1="162.6" y1="233.0" x2="389.0" y2="201.0" stroke="#5c5c6e" stroke-opacity=".7" stroke-width="1.4"/>
+<line x1="260.1" y1="126.4" x2="288.8" y2="315.2" stroke="#5c5c6e" stroke-opacity=".7" stroke-width="1.4"/>
+<line x1="810.0" y1="109.4" x2="630.5" y2="94.6" stroke="#5c5c6e" stroke-opacity=".7" stroke-width="1.4"/>
+<line x1="460.0" y1="50.0" x2="630.5" y2="94.6" stroke="#5c5c6e" stroke-opacity=".7" stroke-width="1.4"/>
+<line x1="460.0" y1="50.0" x2="389.0" y2="201.0" stroke="#5c5c6e" stroke-opacity=".7" stroke-width="1.4"/>
+<line x1="162.6" y1="233.0" x2="90.0" y2="88.8" stroke="#5c5c6e" stroke-opacity=".7" stroke-width="1.4"/>
+<line x1="260.1" y1="126.4" x2="90.0" y2="88.8" stroke="#5c5c6e" stroke-opacity=".7" stroke-width="1.4"/>
+<line x1="442.1" y1="395.8" x2="288.8" y2="315.2" stroke="#5c5c6e" stroke-opacity=".7" stroke-width="1.4"/>
+<line x1="622.0" y1="400.0" x2="442.1" y2="395.8" stroke="#5c5c6e" stroke-opacity=".7" stroke-width="1.4"/>
+<line x1="630.5" y1="94.6" x2="687.0" y2="243.3" stroke="#5c5c6e" stroke-opacity=".7" stroke-width="1.4"/>
+<line x1="288.8" y1="315.2" x2="389.0" y2="201.0" stroke="#5c5c6e" stroke-opacity=".7" stroke-width="1.4"/>
+<line x1="260.1" y1="126.4" x2="389.0" y2="201.0" stroke="#5c5c6e" stroke-opacity=".7" stroke-width="1.4"/>
+<circle cx="162.6" cy="233.0" r="10.4" fill="#dcddde" filter="url(#glow)"/><text x="162.6" y="258.4" text-anchor="middle" font-size="12" fill="#b9bac4">About me</text>
+<circle cx="260.1" cy="126.4" r="10.4" fill="#f2b84b" filter="url(#glow)"/><text x="260.1" y="151.8" text-anchor="middle" font-size="12" fill="#b9bac4">Designing Data-Intensive Applications</text>
+<circle cx="810.0" cy="109.4" r="6.8" fill="#f2b84b" filter="url(#glow)"/><text x="810.0" y="131.2" text-anchor="middle" font-size="12" fill="#b9bac4">The Pragmatic Programmer</text>
+<circle cx="622.0" cy="400.0" r="6.8" fill="#5aa9e6" filter="url(#glow)"/><text x="622.0" y="421.8" text-anchor="middle" font-size="12" fill="#b9bac4">Podcast notes to flashcards</text>
+<circle cx="460.0" cy="50.0" r="8.6" fill="#a882ff" filter="url(#glow)"/><text x="460.0" y="73.6" text-anchor="middle" font-size="12" fill="#b9bac4">2026-03-12</text>
+<circle cx="90.0" cy="88.8" r="8.6" fill="#a882ff" filter="url(#glow)"/><text x="90.0" y="112.4" text-anchor="middle" font-size="12" fill="#b9bac4">2026-03-14</text>
+<circle cx="442.1" cy="395.8" r="8.6" fill="#a882ff" filter="url(#glow)"/><text x="442.1" y="419.4" text-anchor="middle" font-size="12" fill="#b9bac4">2026-03-20</text>
+<circle cx="288.8" cy="315.2" r="12.2" fill="#4fc1a6" filter="url(#glow)"/><text x="288.8" y="342.4" text-anchor="middle" font-size="12" fill="#b9bac4">Local-first sync engine</text>
+<circle cx="630.5" cy="94.6" r="10.4" fill="#4fc1a6" filter="url(#glow)"/><text x="630.5" y="120.0" text-anchor="middle" font-size="12" fill="#b9bac4">Webhook relay</text>
+<circle cx="389.0" cy="201.0" r="12.2" fill="#ef6f6c" filter="url(#glow)"/><text x="389.0" y="228.2" text-anchor="middle" font-size="12" fill="#b9bac4">Career plan 2026</text>
+<circle cx="687.0" cy="243.3" r="6.8" fill="#ef6f6c" filter="url(#glow)"/><text x="687.0" y="265.1" text-anchor="middle" font-size="12" fill="#b9bac4">STAR - Webhook relay</text>
+<text x="24" y="440" font-size="12" fill="#7d7e8a">Link graph of examples/demo-vault · colour = folder</text>
+</svg>

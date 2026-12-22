@@ -4,8 +4,25 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
-  "vars": { "GITHUB_REPO": "<owner>/<vault-repo>", "PUBLIC_URL": "https://vault-mcp.<your-subdomain>.workers.dev" },
-  // copy to wrangler.jsonc and fill in the ids from `wrangler kv namespace create` / `wrangler d1 create`
+  // Copy to wrangler.jsonc (gitignored) and fill in the <placeholders>. Ids come from `wrangler kv namespace create` / `wrangler d1 create`.
+  "vars": {
+    "GITHUB_REPO": "<owner>/<vault-repo>",
+    "PUBLIC_URL": "https://vault-mcp.<your-subdomain>.workers.dev",
+    // Your vault's conventions. Every key is optional; see src/config.ts for all of them and their defaults.
+    // These values match examples/demo-vault.
+    "VAULT_CONFIG": {
+      "about": "Folders: Journal/ (daily notes), Projects/, Books/, Ideas/, Work/ (career, protected), Archive/.",
+      "timezone": "Europe/Lisbon",
+      "locale": "en-GB",
+      "dailyFolder": "Journal",
+      "dailyTemplate": "Templates/Daily.md",
+      "profileNote": "About me.md",
+      "archiveFolder": "Archive",
+      "protectedFolder": "Work",
+      "requiredFrontmatter": ["tags", "type", "created"],
+      "skills": { "dump": "Turns a messy brain dump into a tidy note in the right folder." }
+    }
+  },
   "kv_namespaces": [{ "binding": "OAUTH_KV", "id": "<kv-namespace-id>" }],
   "d1_databases": [{ "binding": "DB", "database_name": "vault-mcp", "database_id": "<d1-database-id>" }],
   "vectorize": [{ "binding": "VECTORIZE", "index_name": "vault-mcp" }],
