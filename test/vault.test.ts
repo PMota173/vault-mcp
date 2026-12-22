@@ -49,15 +49,15 @@ describe("createNote", () => {
     expect(repo.commits).toEqual(["vault-mcp: create Pessoal/b.md"]);
   });
   it("refuses existing file, missing frontmatter, protected folder, huge content", async () => {
-    await expect(createNote(repo, "Pessoal/a.md", FM)).rejects.toThrow(/já existe/);
+    await expect(createNote(repo, "Pessoal/a.md", FM)).rejects.toThrow(/already exists/);
     await expect(createNote(repo, "Pessoal/c.md", "sem fm")).rejects.toThrow(/frontmatter/);
-    await expect(createNote(repo, "Profissional/x.md", FM)).rejects.toThrow(/protegida/);
+    await expect(createNote(repo, "Profissional/x.md", FM)).rejects.toThrow(/protected/);
     await expect(createNote(repo, "Pessoal/big.md", FM + "x".repeat(200_001))).rejects.toThrow(/KB/);
     expect(repo.commits).toEqual([]);
   });
   it("write_profissional mode only writes inside Profissional/", async () => {
     await createNote(repo, "Profissional/Projetos/Novo.md", "# STAR", { allowProtected: true });
-    await expect(createNote(repo, "Pessoal/z.md", FM, { allowProtected: true })).rejects.toThrow(/só escreve em Profissional/);
+    await expect(createNote(repo, "Pessoal/z.md", FM, { allowProtected: true })).rejects.toThrow(/only writes to Profissional/);
   });
 });
 
@@ -77,7 +77,7 @@ describe("editNote", () => {
   });
   it("blocks Profissional/ and missing notes", async () => {
     await expect(editNote(repo, "Profissional/Curriculo-Master.md", "s2", [{ old_text: "cv", new_text: "x" }])).rejects.toThrow(VaultError);
-    await expect(editNote(repo, "Pessoal/nada.md", "s1", [{ old_text: "a", new_text: "b" }])).rejects.toThrow(/não existe/);
+    await expect(editNote(repo, "Pessoal/nada.md", "s1", [{ old_text: "a", new_text: "b" }])).rejects.toThrow(/does not exist/);
   });
 });
 
@@ -85,7 +85,7 @@ describe("append", () => {
   it("appends at end of a section", () => {
     const out = appendText("# A\n## Ideias\num\n\n## Fim\nfim", "novo", "ideias");
     expect(out).toBe("# A\n## Ideias\num\n\nnovo\n\n## Fim\nfim");
-    expect(() => appendText("# A", "x", "Nada")).toThrow(/não encontrada/);
+    expect(() => appendText("# A", "x", "Nada")).toThrow(/not found/);
   });
   it("creates the daily note from the template with that day's date", async () => {
     await appendToNote(repo, "Diário/2026-07-24.md", "pensei X", "🗒️ Resto do dia");
@@ -104,8 +104,8 @@ describe("moveNote", () => {
     await moveNote(repo, "Pessoal/a.md", "_Arquivo/a.md");
     expect(repo.files.has("_Arquivo/a.md")).toBe(true);
     repo.set("Pessoal/b.md", FM);
-    await expect(moveNote(repo, "Pessoal/b.md", "_Arquivo/a.md")).rejects.toThrow(/não sobrescrevo/);
-    await expect(moveNote(repo, "Profissional/Curriculo-Master.md", "_Arquivo/cv.md")).rejects.toThrow(/protegida/);
+    await expect(moveNote(repo, "Pessoal/b.md", "_Arquivo/a.md")).rejects.toThrow(/not overwriting/);
+    await expect(moveNote(repo, "Profissional/Curriculo-Master.md", "_Arquivo/cv.md")).rejects.toThrow(/protected/);
   });
 });
 
@@ -124,10 +124,10 @@ describe("code-execution and agent-file guards", () => {
   it("Templates/ and agent instruction files are read-only", async () => {
     repo.set("CLAUDE.md", "regras");
     const { sha } = (await repo.get("CLAUDE.md"))!;
-    await expect(editNote(repo, "CLAUDE.md", sha, [{ old_text: "regras", new_text: "x" }])).rejects.toThrow(/somente leitura/);
-    await expect(createNote(repo, "Templates/Novo.md", FM)).rejects.toThrow(/somente leitura/);
-    await expect(createNote(repo, "Projetos/AGENTS.md", FM)).rejects.toThrow(/somente leitura/);
-    await expect(moveNote(repo, "Pessoal/a.md", "Templates/a.md")).rejects.toThrow(/somente leitura/);
+    await expect(editNote(repo, "CLAUDE.md", sha, [{ old_text: "regras", new_text: "x" }])).rejects.toThrow(/read-only/);
+    await expect(createNote(repo, "Templates/Novo.md", FM)).rejects.toThrow(/read-only/);
+    await expect(createNote(repo, "Projetos/AGENTS.md", FM)).rejects.toThrow(/read-only/);
+    await expect(moveNote(repo, "Pessoal/a.md", "Templates/a.md")).rejects.toThrow(/read-only/);
   });
   it("NFD paths are normalized so Diário/ isn't duplicated", async () => {
     await appendToNote(repo, "Dia\u0301rio/2026-07-24.md", "x");

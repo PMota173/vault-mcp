@@ -59,7 +59,7 @@ export class GitHubRepo implements Repo {
     if (r.status === 404) return null;
     if (!r.ok) throw new Error(`GitHub GET ${path}: ${r.status}`);
     const j = (await r.json()) as { type: string; content?: string; sha: string; git_url: string };
-    if (Array.isArray(j) || j.type !== "file") throw new VaultError(`"${path}" não é um arquivo.`);
+    if (Array.isArray(j) || j.type !== "file") throw new VaultError(`"${path}" is not a file.`);
     let content = j.content ?? "";
     if (!content) content = (await this.json<{ content: string }>(`/git/blobs/${j.sha}`)).content; // >1 MB files
     return { text: b64decode(content), sha: j.sha };
@@ -73,7 +73,7 @@ export class GitHubRepo implements Repo {
     if (r.status === 409 || r.status === 422) {
       const msg = await r.text();
       if (r.status === 409 || /\bsha\b/.test(msg))
-        throw new ConflictError(sha ? `"${path}" mudou desde a leitura. Releia com read_note e refaça a edição.` : `"${path}" já existe.`);
+        throw new ConflictError(sha ? `"${path}" changed since it was read. Read it again with read_note and redo the edit.` : `"${path}" already exists.`);
       throw new Error(`GitHub PUT ${path}: ${r.status} ${msg.slice(0, 200)}`);
     }
     if (!r.ok) throw new Error(`GitHub PUT ${path}: ${r.status} ${(await r.text()).slice(0, 200)}`);
@@ -86,8 +86,8 @@ export class GitHubRepo implements Repo {
     const commit = await this.json<{ tree: { sha: string } }>(`/git/commits/${head}`);
     // read both paths at the exact commit we build on, so a concurrent push can't be reverted or overwritten
     const src = await this.get(from, head);
-    if (!src) throw new VaultError(`"${from}" não existe.`);
-    if (await this.get(to, head)) throw new VaultError(`"${to}" já existe; não sobrescrevo.`);
+    if (!src) throw new VaultError(`"${from}" does not exist.`);
+    if (await this.get(to, head)) throw new VaultError(`"${to}" already exists; not overwriting.`);
     const tree = await this.json<{ sha: string }>(`/git/trees`, {
       method: "POST",
       body: JSON.stringify({
@@ -103,7 +103,7 @@ export class GitHubRepo implements Repo {
       body: JSON.stringify({ message, tree: tree.sha, parents: [head] }),
     });
     const r = await this.api(`/git/refs/heads/${this.branch}`, { method: "PATCH", body: JSON.stringify({ sha: next.sha }) });
-    if (r.status === 422) throw new ConflictError("O vault mudou durante a operação. Tente de novo.");
+    if (r.status === 422) throw new ConflictError("The vault changed during the operation. Try again.");
     if (!r.ok) throw new Error(`GitHub PATCH ref: ${r.status}`);
   }
 

@@ -95,18 +95,19 @@ export interface Edit {
 
 /** Applies exact-text replacements in order; each old_text must occur exactly once. */
 export function applyEdits(text: string, edits: Edit[]): string {
-  if (!edits.length) throw new VaultError("Nenhuma edição informada.");
+  if (!edits.length) throw new VaultError("No edits given.");
   edits.forEach((e, i) => {
-    if (!e.old_text) throw new VaultError(`Edição ${i + 1}: old_text vazio.`);
+    if (!e.old_text) throw new VaultError(`Edit ${i + 1}: old_text is empty.`);
     const first = text.indexOf(e.old_text);
-    if (first < 0) throw new VaultError(`Edição ${i + 1}: old_text não encontrado. Releia a nota com read_note.`);
+    if (first < 0) throw new VaultError(`Edit ${i + 1}: old_text not found. Read the note again with read_note.`);
     if (text.indexOf(e.old_text, first + 1) >= 0)
-      throw new VaultError(`Edição ${i + 1}: old_text aparece mais de uma vez; inclua mais contexto.`);
+      throw new VaultError(`Edit ${i + 1}: old_text occurs more than once; include more context.`);
     text = text.slice(0, first) + e.new_text + text.slice(first + e.old_text.length);
   });
   return text;
 }
 
+// Portuguese weekday abbreviations, as the vault's daily-note template renders them
 const DIAS = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
 
 /** Today's date parts in São Paulo. */

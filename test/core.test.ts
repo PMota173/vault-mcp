@@ -58,9 +58,9 @@ describe("applyEdits", () => {
     expect(applyEdits("a b c", [{ old_text: "b", new_text: "B" }, { old_text: "B c", new_text: "x" }])).toBe("a x");
   });
   it("rejects missing and repeated text, naming the edit", () => {
-    expect(() => applyEdits("a b", [{ old_text: "z", new_text: "" }])).toThrow(/Edição 1: old_text não encontrado/);
+    expect(() => applyEdits("a b", [{ old_text: "z", new_text: "" }])).toThrow(/Edit 1: old_text not found/);
     expect(() => applyEdits("a a", [{ old_text: "b", new_text: "" }])).toThrow(VaultError);
-    expect(() => applyEdits("aa b", [{ old_text: "b", new_text: "c" }, { old_text: "a", new_text: "" }])).toThrow(/Edição 2: .*mais de uma vez/);
+    expect(() => applyEdits("aa b", [{ old_text: "b", new_text: "c" }, { old_text: "a", new_text: "" }])).toThrow(/Edit 2: .*more than once/);
     expect(() => applyEdits("a", [])).toThrow(VaultError);
   });
 });
@@ -68,7 +68,7 @@ describe("applyEdits", () => {
 describe("renderTemplate", () => {
   it("fills dates in São Paulo time", () => {
     const tpl = 'created: <% tp.date.now("YYYY-MM-DD") %>\n# <% tp.date.now("ddd, DD/MM/YY") %>';
-    // 2026-07-25 02:00 UTC is still 24/07 (sexta) in São Paulo
+    // 2026-07-25 02:00 UTC is still 24/07 (Friday) in São Paulo
     expect(renderTemplate(tpl, new Date("2026-07-25T02:00:00Z"))).toBe("created: 2026-07-24\n# sex, 24/07/26");
   });
 });

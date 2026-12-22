@@ -8,7 +8,7 @@ it("lists tools and prompts over HTTP (legacy 2025 client)", async () => {
     h.fetch(new Request("http://localhost/mcp", { method: "POST", headers: { "content-type": "application/json", accept: "application/json, text/event-stream", "mcp-protocol-version": "2025-06-18" }, body: JSON.stringify(body) }));
   const init = await call({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "1" } } });
   const it1 = await init.text();
-  expect(it1).toContain("segundo cérebro");
+  expect(it1).toContain("second brain");
   const tools = await (await call({ jsonrpc: "2.0", id: 2, method: "tools/list" })).text();
   const names = [...tools.matchAll(/"name":"([a-z_]+)"/g)].map((m) => m[1]);
   console.log(names.join(","));

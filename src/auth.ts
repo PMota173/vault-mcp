@@ -7,7 +7,7 @@ const esc = (v: string) => v.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 const html = (body: string, headers = new Headers(), status = 200) => {
   headers.set("Content-Type", "text/html; charset=utf-8");
   return new Response(
-    `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Vault do Pedro</title>
+    `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Vault MCP</title>
 <style>body{font:16px/1.5 system-ui,sans-serif;max-width:520px;margin:10vh auto;padding:0 16px}button{font:inherit;min-height:44px;padding:0 18px;margin-right:8px;border-radius:8px;border:1px solid #1240e0}button[value=approve]{background:#1240e0;color:#fff}</style>${body}`,
     { status, headers },
   );
@@ -41,14 +41,14 @@ async function authorize(req: Request, env: Env): Promise<Response> {
     if (await oauth.isConsentRemembered(req, authRequest, remember(env))) return toGitHub(env, req, authRequest);
     const d = await oauth.describeConsent(authRequest);
     const consent = await oauth.beginConsent(authRequest);
-    const origin = d.clientDomain ? `Publicado por <b>${esc(d.clientDomain)}</b>.` : "Este app se registrou sozinho; o nome não é verificado.";
+    const origin = d.clientDomain ? `Published by <b>${esc(d.clientDomain)}</b>.` : "This app registered itself; its name is not verified.";
     return html(
-      `<h1>Liberar o vault para ${esc(d.clientName)}?</h1>
-<p>${origin} O acesso vai para <b>${esc(d.redirectHost)}</b>.</p>
-${d.redirectIsLoopback ? "<p><b>Isso manda o acesso para um app no seu computador.</b> Continue só se você acabou de conectar por ele.</p>" : ""}
-<p>Ele vai poder ler e escrever no seu vault. Em seguida você entra com o GitHub.</p>
+      `<h1>Allow ${esc(d.clientName)} to access your vault?</h1>
+<p>${origin} Access will be sent to <b>${esc(d.redirectHost)}</b>.</p>
+${d.redirectIsLoopback ? "<p><b>This sends access to an app on your computer.</b> Continue only if you just connected from it.</p>" : ""}
+<p>It will be able to read and write your vault. Next, you sign in with GitHub.</p>
 <form method="post"><input type="hidden" name="handle" value="${esc(consent.handle)}">
-<button name="decision" value="approve">Permitir</button><button name="decision" value="deny">Negar</button></form>`,
+<button name="decision" value="approve">Allow</button><button name="decision" value="deny">Deny</button></form>`,
       consent.headers,
     );
   }
@@ -84,7 +84,7 @@ async function callback(req: Request, env: Env): Promise<Response> {
       }),
     })
   ).json()) as { access_token?: string };
-  if (!tok.access_token) return html("<h1>Falha no login do GitHub.</h1><p>Tente conectar de novo.</p>", headers, 400);
+  if (!tok.access_token) return html("<h1>GitHub sign-in failed.</h1><p>Try connecting again.</p>", headers, 400);
   const user = (await (
     await fetch("https://api.github.com/user", { headers: { Authorization: `Bearer ${tok.access_token}`, "User-Agent": "vault-mcp" } })
   ).json()) as { id: number; login: string };
@@ -152,8 +152,8 @@ export const defaultHandler = {
     } catch (e) {
       if (e instanceof AuthorizationError && e.redirectTo) return Response.redirect(e.redirectTo, 302);
       if (e instanceof AuthorizationError || e instanceof CimdFetchError) {
-        const msg = e instanceof AuthorizationError ? e.description : "Não deu pra verificar esse app.";
-        return html(`<h1>Não deu certo</h1><p>${esc(msg ?? "Pedido inválido.")}</p><p>Comece a conexão de novo pelo app.</p>`, new Headers(), 400);
+        const msg = e instanceof AuthorizationError ? e.description : "Could not verify this app.";
+        return html(`<h1>Something went wrong</h1><p>${esc(msg ?? "Invalid request.")}</p><p>Start the connection again from the app.</p>`, new Headers(), 400);
       }
       throw e;
     }

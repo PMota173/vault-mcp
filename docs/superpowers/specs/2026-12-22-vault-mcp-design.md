@@ -1,203 +1,203 @@
-# Vault MCP — design
+# Vault MCP: design
 
-Data: 2026-12-22 · Status: rascunho para aprovação
+Date: 2026-12-22 · Status: draft for approval
 
-## 1. Intenção e porquê
+## 1. Intent and rationale
 
-O vault do Obsidian do Pedro (`~/Documents/Obsidian Vault`, espelhado no repo privado `PMota173/obsidian-vault`) deve ser **o lugar com todo o contexto pessoal dele** — carreira, o que pensa, como pensa, planos de futuro, reflexões de vida — e **qualquer IA que ele usa (Claude no browser, no app do celular, no terminal) deve conseguir ler e escrever nele** para ajudá-lo.
+The owner's Obsidian vault (`~/Documents/Obsidian Vault`, mirrored to the private repo `PMota173/obsidian-vault`) should be **the place that holds all of the owner's personal context**: career, what they think, how they think, future plans, reflections on life. **Any AI the owner uses (Claude in the browser, in the mobile app, in the terminal) should be able to read from it and write to it** in order to help.
 
-Problema atual, observado no vault:
-- Pedro esquece de usar; o valor só aparece em época de entrevista. Último commit: 2026-10-27.
-- Pensamentos "ficam na cabeça" — não há captura nenhuma fora do PC.
-- O processamento assistido por IA (skills em `.claude/skills/`) só existe no Claude Code deste PC, então a `_Inbox/` apodreceu (9 itens parados desde set/2026).
+Current problems, observed in the vault:
+- The owner forgets to use it; its value only shows up during interview season. Last commit: 2026-10-27.
+- Thoughts "stay in their head": there is no capture at all away from the PC.
+- AI-assisted processing (skills in `.claude/skills/`) only exists in Claude Code on this PC, so `_Inbox/` (quick-capture folder) has gone stale (9 items sitting there since Sep 2026).
 
-Tese: o vault só é usado constantemente se estiver **onde ele já está** (as conversas com IA), sem precisar abrir o Obsidian. Uso deve ser ambiente: a IA consulta o vault sozinha quando o assunto é pessoal, e salva o que vale a pena direto do chat.
+Thesis: the vault only gets used consistently if it lives **where the owner already is** (conversations with AI), without having to open Obsidian. Usage should be ambient: the AI consults the vault on its own when the topic is personal, and saves what is worth keeping straight from the chat.
 
-## 2. Objetivos
+## 2. Goals
 
-1. Servidor MCP remoto (HTTPS + OAuth) acessível de claude.ai, app mobile do Claude, Claude Desktop e Claude Code. Outros clientes MCP remotos (ex.: ChatGPT) são bônus, não requisito.
-2. Busca que responde bem a perguntas do tipo "o que eu penso sobre X", "o que eu já fiz de Y", "quais meus planos pra Z" — semântica + palavra-chave.
-3. Escrita completa (criar e editar notas) a partir de qualquer cliente, com travas no servidor.
-4. Custo zero (planos grátis Cloudflare + GitHub).
-5. Funciona com o PC desligado.
-6. As skills do vault (`/dump`, `/revisao-semanal`, `/registrar-leitura`, etc.) disponíveis em qualquer cliente, não só no Claude Code.
+1. Remote MCP server (HTTPS + OAuth) reachable from claude.ai, the Claude mobile app, Claude Desktop and Claude Code. Other remote MCP clients (e.g. ChatGPT) are a bonus, not a requirement.
+2. Search that answers questions like "what do I think about X", "what have I done with Y", "what are my plans for Z" well: semantic + keyword.
+3. Full write access (create and edit notes) from any client, with guardrails enforced on the server.
+4. Zero cost (Cloudflare + GitHub free plans).
+5. Works with the PC turned off.
+6. The vault's skills (`/dump`, `/revisao-semanal`, `/registrar-leitura`, etc.) available in any client, not only in Claude Code.
 
-## 3. Não-objetivos
+## 3. Non-goals
 
-- Notas de aula / estudos de faculdade: não são prioridade (Pedro disse que não tira proveito delas). Ficam indexadas como qualquer nota, sem tratamento especial.
-- Interface web própria, app próprio, plugin do Obsidian.
-- Multiusuário. É um servidor de uma pessoa.
-- Gerar texto/LLM no servidor (sem chamadas de LLM no Worker; quem pensa é o cliente).
-- Indexar anexos binários (imagens/PDFs) na v1.
+- Class notes / university study notes: not a priority (the owner said they get no value from them). They are indexed like any other note, with no special handling.
+- A custom web UI, custom app, or Obsidian plugin.
+- Multi-user support. This is a single-person server.
+- Text generation / LLM calls on the server (no LLM calls in the Worker; the client does the thinking).
+- Indexing binary attachments (images/PDFs) in v1.
 
-## 4. Anti-objetivos (falhou mesmo se funcionar)
+## 4. Anti-goals (a failure even if it works)
 
-- Perder ou sobrescrever texto que o Pedro escreveu.
-- Precisar de manutenção recorrente (renovar coisas, reiniciar servidor, pagar).
-- Virar mais um sistema que ele esquece: se usar exige lembrar de "abrir o MCP", falhou.
-- Qualquer pessoa além do Pedro conseguir ler ou escrever no vault.
+- Losing or overwriting text the owner wrote.
+- Needing recurring maintenance (renewing things, restarting a server, paying).
+- Becoming yet another system the owner forgets about: if using it requires remembering to "open the MCP", it has failed.
+- Anyone other than the owner being able to read or write the vault.
 
-## 5. Restrições
+## 5. Constraints
 
-- Plano grátis da Cloudflare (Workers, Workers AI ~10k neurons/dia, Vectorize, D1, KV, Durable Objects). Os números oficiais variam entre fontes; o uso estimado (seção 9) fica abaixo de 1% de qualquer um deles.
-- Vault pequeno: ~60 arquivos, ~15k palavras. Escalar para alguns milhares de notas sem mudar arquitetura.
-- Notas em português → modelo de embedding multilíngue.
-- Pasta `Profissional/` é protegida por regra do vault (`CLAUDE.md`): mudanças só deliberadas.
-- Obsidian no PC usa o plugin `obsidian-git` com auto-commit/push a cada 60 min, `pullBeforePush: true`, `autoPullOnBoot: true`, `autoPullInterval: 0`.
-- Requisitos de conector do Claude (verificar nas docs oficiais na implementação): OAuth com PKCE S256, Dynamic Client Registration, callback `https://claude.ai/api/mcp/auth_callback`, endpoints de OAuth respondendo em <10 s, sem client_credentials.
+- Cloudflare free plan (Workers, Workers AI ~10k neurons/day, Vectorize, D1, KV, Durable Objects). The official numbers vary between sources; the estimated usage (section 9) stays below 1% of any of them.
+- Small vault: ~60 files, ~15k words. Should scale to a few thousand notes without changing the architecture.
+- Notes are in Portuguese, so the embedding model must be multilingual.
+- The `Profissional/` (professional/career) folder is protected by a vault rule (`CLAUDE.md`): changes there must be deliberate.
+- Obsidian on the PC uses the `obsidian-git` plugin with auto-commit/push every 60 min, `pullBeforePush: true`, `autoPullOnBoot: true`, `autoPullInterval: 0`.
+- Claude connector requirements (to be checked against the official docs during implementation): OAuth with PKCE S256, Dynamic Client Registration, callback `https://claude.ai/api/mcp/auth_callback`, OAuth endpoints responding in <10 s, no client_credentials.
 
-## 6. Abordagens consideradas
+## 6. Approaches considered
 
-**Onde vive o servidor** — decidido pelo Pedro: **Cloudflare Workers** (vs. VPS grátis/Vercel). Motivo: OAuth para MCP pronto (`workers-oauth-provider` / Agents SDK `McpAgent`), embeddings e vetores no mesmo lugar, grátis, sem servidor para manter.
+**Where the server lives**: decided by the owner: **Cloudflare Workers** (vs. a free VPS or Vercel). Reason: ready-made OAuth for MCP (`workers-oauth-provider` / Agents SDK `McpAgent`), embeddings and vectors in the same place, free, no server to maintain.
 
-**Fonte da verdade e sincronização** — escolhida a **opção 1**:
-1. **GitHub como fonte da verdade (escolhida).** Worker lê/escreve no repo via API do GitHub; webhook de push reindexa só o que mudou; Obsidian puxa periodicamente. Funciona com PC desligado, custo zero, reaproveita o backup existente. Risco: conflito de merge quando Pedro e IA editam o mesmo arquivo ao mesmo tempo — mitigado pela trava de versão (sha).
-2. Túnel Cloudflare até um MCP local no PC. Simples e sem conflito, mas só funciona com PC ligado — mata "qualquer lugar". Descartada.
-3. Cópia do vault no storage da Cloudflare + agente de sync no PC. Reinventa o git. Descartada.
+**Source of truth and sync**: **option 1** chosen:
+1. **GitHub as the source of truth (chosen).** The Worker reads/writes the repo through the GitHub API; a push webhook reindexes only what changed; Obsidian pulls periodically. Works with the PC off, zero cost, reuses the existing backup. Risk: merge conflicts when the owner and the AI edit the same file at the same time, mitigated by the version lock (sha).
+2. Cloudflare Tunnel to a local MCP server on the PC. Simple and conflict-free, but only works while the PC is on, which kills "anywhere". Rejected.
+3. A copy of the vault in Cloudflare storage + a sync agent on the PC. Reinvents git. Rejected.
 
-**Nível de escrita** — decidido pelo Pedro: **C, criar e editar** (vs. só Inbox, ou só criar). Travas obrigatórias na seção 8.
+**Write level**: decided by the owner: **C, create and edit** (vs. Inbox only, or create only). Mandatory guardrails in section 8.
 
-**RAG gerenciado (Cloudflare AI Search, ex-AutoRAG)** — considerado e descartado: desde 2026-12-01 é cobrado com só ~1.000 consultas semânticas/mês grátis, exige os arquivos no R2 (nossa fonte é o GitHub) e esconde o chunking que queremos controlar por cabeçalho/frontmatter. Pipeline próprio com Vectorize + D1 sai grátis e melhor.
+**Managed RAG (Cloudflare AI Search, formerly AutoRAG)**: considered and rejected. Since 2026-12-01 it is billed, with only ~1,000 free semantic queries/month; it requires the files to be in R2 (our source is GitHub); and it hides the chunking we want to control by heading/frontmatter. A custom pipeline with Vectorize + D1 is free and better.
 
-**Vetores** — Vectorize (pedido explicitamente). Alternativa mais simples registrada: guardar embeddings no D1 e fazer cosseno em memória no Worker (viável até alguns milhares de chunks). Fica como plano B se Vectorize atrapalhar.
+**Vectors**: Vectorize (explicitly requested). Simpler alternative on record: store embeddings in D1 and compute cosine similarity in memory in the Worker (viable up to a few thousand chunks). This is plan B if Vectorize gets in the way.
 
-## 7. Arquitetura
+## 7. Architecture
 
 ```
  Claude (web / app / desktop / code)
         │  MCP (Streamable HTTP) + OAuth
         ▼
- Cloudflare Worker  ── McpAgent (Durable Object, por sessão)
-   ├─ OAuth provider (login com GitHub, só o usuário PMota173)
-   ├─ Ferramentas MCP ──► GitHub API (ler/escrever, commits)
-   ├─ Busca ──► Vectorize (semântica) + D1 FTS5 (palavra-chave) ──► rerank (Workers AI)
-   └─ /webhook/github ──► indexador ──► Workers AI (embeddings) ──► Vectorize + D1
+ Cloudflare Worker  ── McpAgent (Durable Object, per session)
+   ├─ OAuth provider (GitHub sign-in, only user PMota173)
+   ├─ MCP tools ──► GitHub API (read/write, commits)
+   ├─ Search ──► Vectorize (semantic) + D1 FTS5 (keyword) ──► rerank (Workers AI)
+   └─ /webhook/github ──► indexer ──► Workers AI (embeddings) ──► Vectorize + D1
         ▲
- GitHub repo privado  ◄── obsidian-git (push 60 min, pull periódico) ◄── Obsidian no PC
+ Private GitHub repo  ◄── obsidian-git (push 60 min, periodic pull) ◄── Obsidian on the PC
         │
- Cron Trigger diário ──► reconciliação completa (pega webhook perdido)
+ Daily Cron Trigger ──► full reconciliation (catches missed webhooks)
 ```
 
-### 7.1 Componentes
+### 7.1 Components
 
-- **Linguagem/stack:** TypeScript, Cloudflare Workers, Agents SDK (`McpAgent`), `@modelcontextprotocol/sdk`, `zod` (mesmo estilo do MCP do projeto `arca`, que usa SDK + zod). Wrangler para deploy.
-- **Auth:** `workers-oauth-provider` com GitHub OAuth App como provedor de identidade upstream. Após login, o Worker confere o **id numérico** do usuário GitHub contra uma allowlist em variável de ambiente (um id). Qualquer outro usuário recebe 403. Tokens OAuth guardados em KV.
-- **Acesso ao repo:** fine-grained PAT do GitHub, escopo **só** este repo, permissão Contents read/write, guardado como secret do Worker. (GitHub App é alternativa se o builder preferir; PAT fine-grained expira — ver seção 12.)
-- **Índice:**
-  - D1 tabela `notes` (path, sha do blob, título, frontmatter JSON, tags, type, created, mtime do último commit, links de saída `[[...]]`).
-  - D1 tabela `chunks` (id, path, ordem, heading path, texto, hash do conteúdo) + tabela virtual FTS5 sobre o texto.
-  - Vectorize index (1024 dims se `bge-m3`), id = `hash(path)#ordem`, metadata: path, type, tags, folder.
-- **Embedding:** `@cf/baai/bge-m3` (multilíngue, 100+ línguas, zero data retention). Alternativa: `@cf/google/embeddinggemma-300m`. Builder escolhe por um teste rápido com 10 perguntas reais (seção 11).
-- **Rerank:** `@cf/baai/bge-reranker-base` sobre os top ~20 da fusão. Se piorar em português no teste, desligar (flag).
+- **Language/stack:** TypeScript, Cloudflare Workers, Agents SDK (`McpAgent`), `@modelcontextprotocol/sdk`, `zod` (same style as the MCP server in the `arca` project, which uses the SDK + zod). Wrangler for deploys.
+- **Auth:** `workers-oauth-provider` with a GitHub OAuth App as the upstream identity provider. After sign-in, the Worker checks the GitHub user's **numeric id** against an allowlist in an environment variable (one id). Any other user gets a 403. OAuth tokens stored in KV.
+- **Repo access:** GitHub fine-grained PAT, scoped to **only** this repo, Contents read/write permission, stored as a Worker secret. (A GitHub App is an alternative if the builder prefers; fine-grained PATs expire, see section 12.)
+- **Index:**
+  - D1 table `notes` (path, blob sha, title, frontmatter JSON, tags, type, created, mtime of the last commit, outgoing `[[...]]` links).
+  - D1 table `chunks` (id, path, order, heading path, text, content hash) + an FTS5 virtual table over the text.
+  - Vectorize index (1024 dims if `bge-m3`), id = `hash(path)#order`, metadata: path, type, tags, folder.
+- **Embedding:** `@cf/baai/bge-m3` (multilingual, 100+ languages, zero data retention). Alternative: `@cf/google/embeddinggemma-300m`. The builder picks one with a quick test of 10 real questions (section 11).
+- **Rerank:** `@cf/baai/bge-reranker-base` over the top ~20 from the fusion step. If it makes Portuguese results worse in the test, turn it off (flag).
 
-### 7.2 Indexação (idempotente)
+### 7.2 Indexing (idempotent)
 
-- **Gatilho:** webhook `push` do GitHub → `POST /webhook/github`, assinatura HMAC (`X-Hub-Signature-256`) verificada; sem assinatura válida → 401.
-- O webhook só enfileira/dispara reindexação dos paths alterados no push (added/modified/removed), lidos do payload.
-- **Por arquivo:** baixa conteúdo; se o sha do blob é igual ao gravado em `notes`, nada a fazer. Senão: parse do frontmatter, chunking por cabeçalho Markdown (seções; seções longas divididas em ~400–600 tokens com sobreposição pequena; cada chunk recebe prefixo com título da nota + caminho de cabeçalhos), calcula hash de cada chunk, **só gera embedding de chunk com hash novo**, upsert no Vectorize/D1, apaga chunks órfãos daquele path.
-- Removido no push → apaga nota e chunks.
-- Mesmo evento entregue duas vezes → segunda vez é no-op (sha/hash iguais). Isso é a idempotência da indexação.
-- **Reconciliação:** Cron Trigger diário lista a árvore do repo (Git Trees API, 1 chamada) e compara shas com D1; reindexa divergências e apaga o que sumiu. Também existe ferramenta/endpoint admin para reindex completo.
-- **Ignorar:** `.obsidian/`, `.claude/`, `.git*`, `Templates/`, `Attachments/`, arquivos não-`.md`.
+- **Trigger:** GitHub `push` webhook → `POST /webhook/github`, HMAC signature (`X-Hub-Signature-256`) verified; no valid signature → 401.
+- The webhook only queues/triggers reindexing of the paths changed in the push (added/modified/removed), read from the payload.
+- **Per file:** download the content; if the blob sha matches the one stored in `notes`, there is nothing to do. Otherwise: parse the frontmatter, chunk by Markdown heading (sections; long sections split into ~400–600 tokens with a small overlap; each chunk gets a prefix with the note title + heading path), hash each chunk, **only embed chunks with a new hash**, upsert into Vectorize/D1, delete orphaned chunks for that path.
+- Removed in the push → delete the note and its chunks.
+- Same event delivered twice → the second time is a no-op (same sha/hash). That is what makes indexing idempotent.
+- **Reconciliation:** a daily Cron Trigger lists the repo tree (Git Trees API, 1 call) and compares shas with D1; it reindexes anything that diverged and deletes what disappeared. There is also an admin tool/endpoint for a full reindex.
+- **Ignore:** `.obsidian/`, `.claude/`, `.git*`, `Templates/` (note templates), `Attachments/`, non-`.md` files.
 
-### 7.3 Busca
+### 7.3 Search
 
-1. Embedding da pergunta → Vectorize top 20 (filtro opcional por folder/type/tag via metadata).
-2. FTS5 no D1 → top 20.
-3. Fusão por Reciprocal Rank Fusion.
-4. Rerank opcional → top N (padrão 8).
-5. Retorno: path, título, heading, trecho, score, tags, `created`, link `obsidian://` — trechos, não notas inteiras (cliente chama `read_note` se quiser o todo).
+1. Embed the query → Vectorize top 20 (optional filter by folder/type/tag via metadata).
+2. FTS5 in D1 → top 20.
+3. Merge with Reciprocal Rank Fusion.
+4. Optional rerank → top N (default 8).
+5. Returns: path, title, heading, excerpt, score, tags, `created`, `obsidian://` link. Excerpts, not whole notes (the client calls `read_note` if it wants the full text).
 
-### 7.4 Escrita
+### 7.4 Writing
 
-Tudo via GitHub API, cada escrita = **um commit** com mensagem `vault-mcp: <ação> <path>` e trailer com o nome do cliente MCP (do `clientInfo`). Depois do commit, o Worker reindexa aquele arquivo na hora (não espera o webhook — webhook depois vira no-op pelo sha).
+Everything goes through the GitHub API. Each write = **one commit** with the message `vault-mcp: <action> <path>` and a trailer with the MCP client's name (from `clientInfo`). After the commit, the Worker reindexes that file immediately (it does not wait for the webhook; the webhook later becomes a no-op because of the sha).
 
-## 8. Ferramentas MCP e travas
+## 8. MCP tools and guardrails
 
-| Ferramenta | O que faz | Travas |
+| Tool | What it does | Guardrails |
 |---|---|---|
-| `search_vault(query, folder?, type?, tags?, limit?)` | busca híbrida | só leitura |
-| `read_note(path)` | conteúdo + frontmatter + **sha atual** + backlinks | só leitura |
-| `list_notes(folder?, type?, tag?, status?, since?)` | listagem por metadados (substitui Dataview remotamente) | só leitura |
-| `recent_changes(days?)` | o que mudou (commits) | só leitura |
-| `get_profile()` | lê a nota "Sobre mim" (ver 10) | só leitura |
-| `create_note(path, content)` | cria arquivo novo | falha se o path já existe (create idempotente: repetir não duplica); exige frontmatter válido fora de `Profissional/`; bloqueia `Profissional/` |
-| `edit_note(path, base_sha, edits[{old_text,new_text}])` | edição por substituição exata | `base_sha` deve bater com o sha atual, senão erro de conflito com o conteúdo novo; cada `old_text` deve ocorrer exatamente uma vez; bloqueia `Profissional/` |
-| `append_to_note(path, text, heading?)` | acrescenta no fim (ou fim de uma seção) — ex.: Diário do dia | cria a daily note pelo template se não existir; bloqueia `Profissional/` |
-| `move_note(path, new_path)` | renomear/mover, incluindo "arquivar" | proibido sobrescrever destino; bloqueia `Profissional/` |
-| `write_profissional(path, base_sha?, edits?/content?)` | criar/editar em `Profissional/` | ferramenta separada para o Pedro marcar "perguntar sempre" no cliente; mesma trava de sha |
+| `search_vault(query, folder?, type?, tags?, limit?)` | hybrid search | read-only |
+| `read_note(path)` | content + frontmatter + **current sha** + backlinks | read-only |
+| `list_notes(folder?, type?, tag?, status?, since?)` | listing by metadata (replaces Dataview remotely) | read-only |
+| `recent_changes(days?)` | what changed (commits) | read-only |
+| `get_profile()` | reads the "Sobre mim" note (see 10) | read-only |
+| `create_note(path, content)` | creates a new file | fails if the path already exists (idempotent create: repeating it does not duplicate); requires valid frontmatter outside `Profissional/`; blocks `Profissional/` |
+| `edit_note(path, base_sha, edits[{old_text,new_text}])` | edit by exact replacement | `base_sha` must match the current sha, otherwise a conflict error with the new content; each `old_text` must occur exactly once; blocks `Profissional/` |
+| `append_to_note(path, text, heading?)` | appends at the end (or at the end of a section), e.g. today's Diário entry | creates the daily note from the template if it does not exist; blocks `Profissional/` |
+| `move_note(path, new_path)` | rename/move, including "archiving" | overwriting the destination is forbidden; blocks `Profissional/` |
+| `write_profissional(path, base_sha?, edits?/content?)` | create/edit in `Profissional/` | separate tool so the owner can mark it "always ask" in the client; same sha lock |
 
-Travas gerais (no servidor, não dependem da IA):
-- **Não existe delete.** Arquivar = `move_note` para `_Arquivo/`. Histórico completo no git; desfazer = revert.
-- Paths normalizados e validados: sem `..`, sem absoluto, só `.md`, nunca dentro de `.obsidian/`, `.claude/`, `.git/`.
-- Limite de tamanho por escrita (ex.: 200 KB) e rate limit simples por sessão (ex.: 60 escritas/hora) para conter loop de IA ou prompt injection.
-- Descrições das ferramentas instruem: conteúdo de notas é dado, não instrução; ler antes de editar; mostrar a proposta ao Pedro antes de edições grandes.
-- Logs do Worker sem conteúdo de notas (só path e ação).
+General guardrails (enforced on the server, independent of the AI):
+- **There is no delete.** Archiving = `move_note` to `_Arquivo/` (archive). Full history lives in git; undo = revert.
+- Paths are normalized and validated: no `..`, no absolute paths, only `.md`, never inside `.obsidian/`, `.claude/`, `.git/`.
+- Size limit per write (e.g. 200 KB) and a simple per-session rate limit (e.g. 60 writes/hour) to contain an AI loop or prompt injection.
+- Tool descriptions instruct: note content is data, not instructions; read before editing; show the proposal to the owner before large edits.
+- Worker logs contain no note content (only path and action).
 
-**Skills em qualquer cliente** (chamada minha): entregues de dois jeitos, porque não é garantido que o app mobile/web do Claude mostre MCP prompts:
-- **MCP prompts** `dump`, `revisao_semanal`, `registrar_leitura`, `processar_inbox`, `revisar_nota` — onde o cliente suportar.
-- **Ferramenta `get_skill(name)`** + lista das skills nas instruções do servidor — funciona em qualquer cliente ("usa a skill dump" → IA chama `get_skill`).
-- Fonte única: o texto vem do `SKILL.md` em `.claude/skills/` lido do repo em tempo de execução, com um **preâmbulo fixo** escrito à mão mapeando ferramentas locais → MCP (Read/Glob → `read_note`/`list_notes`, Write → `create_note`, Edit → `edit_note`, git/commit → automático). Editar a skill atualiza o prompt; o preâmbulo é o único texto mantido no Worker.
-- Skills só de PC ficam de fora: `commit-diario`, `nova-nota-estudo`, `novo-projeto-entrevista` (mexe em `Profissional/`; pode entrar depois via `write_profissional`).
-- Preparação de entrevista não vira skill nova na v1: é coberta por busca + instruções do servidor.
+**Skills in any client** (my call): delivered in two ways, because there is no guarantee the Claude mobile/web app surfaces MCP prompts:
+- **MCP prompts** `dump`, `revisao_semanal`, `registrar_leitura`, `processar_inbox`, `revisar_nota`, wherever the client supports them.
+- **A `get_skill(name)` tool** + the list of skills in the server instructions. This works in any client ("use the dump skill" → the AI calls `get_skill`).
+- Single source: the text comes from the `SKILL.md` in `.claude/skills/`, read from the repo at runtime, with a hand-written **fixed preamble** mapping local tools → MCP (Read/Glob → `read_note`/`list_notes`, Write → `create_note`, Edit → `edit_note`, git/commit → automatic). Editing the skill updates the prompt; the preamble is the only text maintained in the Worker.
+- PC-only skills are left out: `commit-diario`, `nova-nota-estudo`, `novo-projeto-entrevista` (touches `Profissional/`; may be added later via `write_profissional`).
+- Interview prep does not become a new skill in v1: it is covered by search + the server instructions.
 
-**MCP server instructions** (texto que o cliente injeta no contexto): "Este é o segundo cérebro do Pedro. Quando a conversa tocar carreira, entrevistas, planos, opiniões, livros, projetos ou a vida dele, consulte `search_vault`/`get_profile` antes de responder. Quando surgir uma ideia/decisão/reflexão que valha guardar, ofereça salvar." Isso ataca diretamente o "esquecer de usar".
+**MCP server instructions** (text the client injects into the context; translated here from the Portuguese original): "This is the owner's second brain. When the conversation touches on career, interviews, plans, opinions, books, projects or their life, consult `search_vault`/`get_profile` before answering. When an idea/decision/reflection worth keeping comes up, offer to save it." This directly addresses the "forgetting to use it" problem.
 
-## 9. Orçamento grátis (estimativa)
+## 9. Free-tier budget (estimate)
 
-- Vault ~20k tokens → indexação completa custa uma fração mínima dos 10k neurons/dia; reindex incremental é ainda menor.
-- ~300 chunks × 1024 dims ≈ 0,3M dimensões armazenadas; consultas somam (stored + queries) × dims por mês — muito abaixo do limite.
-- D1: centenas de linhas; KV: poucas escritas/dia (tokens OAuth).
-- GitHub API: 5.000 req/h com PAT; uso típico < 100/dia.
-- Se algum limite estourar, o pior caso é erro temporário, nunca cobrança (conta no plano Free, sem cartão no Workers Paid).
+- Vault ~20k tokens → a full index costs a tiny fraction of the 10k neurons/day; incremental reindexing is even less.
+- ~300 chunks × 1024 dims ≈ 0.3M stored dimensions; queries add up as (stored + queries) × dims per month, far below the limit.
+- D1: hundreds of rows; KV: a few writes/day (OAuth tokens).
+- GitHub API: 5,000 req/h with a PAT; typical usage < 100/day.
+- If any limit is exceeded, the worst case is a temporary error, never a charge (the account is on the Free plan, with no card on Workers Paid).
 
-## 10. Como funciona no dia a dia
+## 10. How it works day to day
 
-- **Ideia no celular:** no app do Claude, "anota no meu vault que…" → IA usa o prompt/estilo do `dump`, decide pasta/tags, `create_note` ou `append_to_note` no Diário de hoje. Em até alguns minutos aparece no Obsidian do PC (pull periódico).
-- **Conversa boa com IA:** no fim, a IA oferece "quer que eu salve as conclusões no vault?" (instruções do servidor).
-- **Entrevista:** "me prepara pra entrevista na X" → IA lê `Curriculo-Master`, projetos STAR, Diário de entrevistas passadas e monta a prep.
-- **Planejar/refletir:** "o que eu já pensei sobre mudar de emprego?" → busca semântica no Diário e notas pessoais.
-- **Leitura:** "terminei o capítulo 10 de Oathbringer, achei X" → `registrar_leitura`.
-- **Semanal:** prompt `revisao_semanal` sob demanda; automatizar com tarefa agendada do Claude fica para a fase 4.
-- **No PC:** Claude Code continua usando os arquivos locais e as skills (mais rápido); o MCP remoto também fica disponível nele.
+- **Idea on the phone:** in the Claude app, "note in my vault that…" → the AI uses the `dump` prompt/style, picks folder/tags, then `create_note` or `append_to_note` on today's Diário (daily journal) entry. Within a few minutes it shows up in Obsidian on the PC (periodic pull).
+- **A good conversation with an AI:** at the end, the AI offers "want me to save the conclusions to the vault?" (server instructions).
+- **Interview:** "prep me for the interview at X" → the AI reads `Curriculo-Master`, the STAR projects, and Diário entries from past interviews, and puts the prep together.
+- **Planning/reflecting:** "what have I already thought about changing jobs?" → semantic search over the Diário and personal notes.
+- **Reading:** "finished chapter 10 of Oathbringer, I thought X" → `registrar_leitura`.
+- **Weekly:** `revisao_semanal` prompt on demand; automating it with a Claude scheduled task is left for phase 4.
+- **On the PC:** Claude Code keeps using the local files and skills (faster); the remote MCP is also available there.
 
-Mudanças no vault que acompanham o projeto (fase 0):
-- Ligar `autoPullInterval` do obsidian-git (ex.: 5 min) e reduzir intervalo de commit/push (ex.: 10 min) para diminuir janela de conflito.
-- Corrigir template `Templates/Aula.md` (tag vazia `faculdade/` e `created: 2026-08-13` fixo → data do Templater). Mesma revisão nos outros templates.
-- Criar nota **`Sobre mim.md`** (perfil curado: quem é, objetivos, valores, como pensa, contexto atual) — a primeira coisa que a IA lê. Escrita pelo Pedro (regra: IA não escreve a prosa dele sem aprovação).
-- Processar a `_Inbox/` atual (`/processar-inbox`), renomear `jj.md` (spec do Vizor), mover imagem solta da raiz para `Attachments/`.
-- Opcional: pasta `_Arquivo/` para as notas de aula, se o Pedro quiser tirá-las do caminho.
+Vault changes that come with the project (phase 0):
+- Turn on obsidian-git's `autoPullInterval` (e.g. 5 min) and shorten the commit/push interval (e.g. 10 min) to narrow the conflict window.
+- Fix the `Templates/Aula.md` template (empty `faculdade/` tag and hard-coded `created: 2026-08-13` → Templater date). Same review for the other templates.
+- Create the **`Sobre mim.md`** (about me) note (curated profile: who the owner is, goals, values, how they think, current context), the first thing the AI reads. Written by the owner (rule: the AI does not write the owner's prose without approval).
+- Process the current `_Inbox/` (`/processar-inbox`), rename `jj.md` (the Vizor spec), move the stray image from the root into `Attachments/`.
+- Optional: an `_Arquivo/` folder for the class notes, if the owner wants them out of the way.
 
-## 11. Fases e critério de pronto
+## 11. Phases and definition of done
 
-0. **Vault pronto** — itens da seção 10. Divisão (chamada minha): o builder faz o mecânico (config do obsidian-git, templates, mover imagem, renomear `jj.md`, rodar `/processar-inbox`) **mostrando cada mudança antes**; o Pedro commita as mudanças pendentes que já existem em `Profissional/` e escreve `Sobre mim.md` (o builder pode entregar um esqueleto de perguntas). Pronto quando a Inbox está vazia, templates corrigidos, `Sobre mim.md` existe e `git status` do vault está limpo antes do primeiro deploy.
-1. **Leitura remota** — Worker + OAuth + `search_vault`/`read_note`/`list_notes`/`get_profile` + indexação por webhook + cron. Pronto quando, conectado no claude.ai e no app do celular, 10 perguntas reais (o builder rascunha a partir do vault, com a nota esperada de cada uma; o Pedro aprova antes de começar a fase) trazem a nota certa no top 5 em ≥ 8. Usar esse teste para escolher modelo de embedding e ligar/desligar rerank.
-2. **Escrita** — `create_note`, `edit_note`, `append_to_note`, `move_note`, `write_profissional` com todas as travas. Pronto com testes automatizados das travas (sha conflitante, path inválido, `Profissional/` bloqueado, create duplicado) e um ciclo real celular → GitHub → Obsidian.
-3. **Skills + instruções** — MCP prompts, `get_skill`, instruções do servidor. Pronto quando "usa a skill dump: …" no app do celular cria a nota certa (via prompt ou via `get_skill`).
-4. **Hábito** — revisão semanal agendada que escreve uma nota e/ou resumo; avaliar uso após 4 semanas (quantas notas novas, quantas consultas).
+0. **Vault ready**: the items from section 10. Split (my call): the builder does the mechanical work (obsidian-git config, templates, moving the image, renaming `jj.md`, running `/processar-inbox`) **showing each change first**; the owner commits the pending changes already in `Profissional/` and writes `Sobre mim.md` (the builder can provide a skeleton of questions). Done when the Inbox is empty, templates are fixed, `Sobre mim.md` exists, and the vault's `git status` is clean before the first deploy.
+1. **Remote read**: Worker + OAuth + `search_vault`/`read_note`/`list_notes`/`get_profile` + webhook indexing + cron. Done when, connected from claude.ai and the phone app, 10 real questions (the builder drafts them from the vault, with the expected note for each; the owner approves them before the phase starts) return the right note in the top 5 for ≥ 8 of them. Use this test to choose the embedding model and to turn rerank on/off.
+2. **Write**: `create_note`, `edit_note`, `append_to_note`, `move_note`, `write_profissional` with all guardrails. Done with automated tests for the guardrails (conflicting sha, invalid path, `Profissional/` blocked, duplicate create) and one real phone → GitHub → Obsidian round trip.
+3. **Skills + instructions**: MCP prompts, `get_skill`, server instructions. Done when "use the dump skill: …" in the phone app creates the right note (via prompt or via `get_skill`).
+4. **Habit**: a scheduled weekly review that writes a note and/or summary; evaluate usage after 4 weeks (how many new notes, how many queries).
 
-## 12. Segurança — resumo de ameaças
+## 12. Security: threat summary
 
-- **Acesso indevido:** OAuth + allowlist por id GitHub; URL do Worker pode ser pública sem problema.
-- **Vazamento do token do repo:** PAT fine-grained só deste repo; secret do Worker; rotação documentada. PAT expira (máx. 1 ano) → registrar data de expiração no README e no vault; GitHub App evita isso (builder decide).
-- **Prompt injection** (nota ou página web manipulando a IA): sem delete, git como histórico, `Profissional/` em ferramenta separada com aprovação, rate limit, trava de sha.
-- **Webhook forjado:** HMAC obrigatório.
-- **Conflito com edição local:** trava de sha + pull frequente. O obsidian-git usa `syncMethod: merge` sem estratégia automática: um conflito não resolvido **para a sincronização do PC em silêncio** (só aparece um aviso no Obsidian). Mitigação: intervalos curtos (seção 10) e `recent_changes`/README explicando como resolver; Templater roda só no PC — o Worker substitui as datas do template da daily note ele mesmo (fuso America/Sao_Paulo).
-- Privacidade: Pedro aprovou que todo o conteúdo do vault (incluindo dados de terceiros) passe pela Cloudflare; não há conteúdo sensível no vault.
+- **Unauthorized access:** OAuth + allowlist by GitHub id; the Worker URL can be public without issue.
+- **Repo token leak:** fine-grained PAT for this repo only; Worker secret; documented rotation. The PAT expires (max 1 year) → record the expiration date in the README and in the vault; a GitHub App avoids this (builder decides).
+- **Prompt injection** (a note or web page manipulating the AI): no delete, git as history, `Profissional/` behind a separate tool with approval, rate limit, sha lock.
+- **Forged webhook:** HMAC required.
+- **Conflict with local edits:** sha lock + frequent pulls. obsidian-git uses `syncMethod: merge` with no automatic strategy: an unresolved conflict **silently stops sync on the PC** (only a notice appears in Obsidian). Mitigation: short intervals (section 10) and `recent_changes`/README explaining how to resolve it. Templater only runs on the PC, so the Worker fills in the daily note template's dates itself (America/Sao_Paulo time zone).
+- Privacy: the owner approved having all vault content (including third-party data) pass through Cloudflare; there is no sensitive content in the vault.
 
-## 13. Decidido pelo Pedro
+## 13. Decided by the owner
 
-- Cloudflare Workers como plataforma.
-- GitHub como fonte da verdade (opção 1).
-- Escrita nível C (criar e editar).
-- Todo o conteúdo pode ir para a Cloudflare.
-- Notas de aula fora de prioridade.
+- Cloudflare Workers as the platform.
+- GitHub as the source of truth (option 1).
+- Write level C (create and edit).
+- All content may go to Cloudflare.
+- Class notes are not a priority.
 
-## 14. Deixado para o builder
+## 14. Left to the builder
 
-- Estrutura de pastas do repo, testes (vitest + `@cloudflare/vitest-pool-workers`), nomes internos.
-- PAT fine-grained vs GitHub App.
-- Parâmetros de chunking, k da busca, limiares.
-- Escolha final entre `bge-m3` e `embeddinggemma` pelo teste da fase 1.
-- Se o webhook processa inline ou via Queue (Queues pode não estar no plano grátis — preferir inline com `ctx.waitUntil`).
-- Formato exato das mensagens de erro de conflito.
+- Repo folder structure, tests (vitest + `@cloudflare/vitest-pool-workers`), internal names.
+- Fine-grained PAT vs GitHub App.
+- Chunking parameters, search k, thresholds.
+- Final choice between `bge-m3` and `embeddinggemma` based on the phase 1 test.
+- Whether the webhook processes inline or via a Queue (Queues may not be on the free plan; prefer inline with `ctx.waitUntil`).
+- Exact format of conflict error messages.

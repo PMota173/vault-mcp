@@ -21,13 +21,13 @@ function check(path: string, opts: WriteOpts): string {
   const p = normalizePath(path);
   assertWritable(p);
   if (isProtected(p) && !opts.allowProtected)
-    throw new VaultError(`"${p}" está em Profissional/, que é protegida. Use write_profissional (pede aprovação do Pedro).`);
-  if (!isProtected(p) && opts.allowProtected) throw new VaultError(`write_profissional só escreve em Profissional/.`);
+    throw new VaultError(`"${p}" is in Profissional/, which is protected. Use write_profissional (asks for the owner's approval).`);
+  if (!isProtected(p) && opts.allowProtected) throw new VaultError(`write_profissional only writes to Profissional/.`);
   return p;
 }
 
 function size(text: string) {
-  if (new TextEncoder().encode(text).length > MAX_BYTES) throw new VaultError(`Conteúdo maior que ${MAX_BYTES / 1000} KB.`);
+  if (new TextEncoder().encode(text).length > MAX_BYTES) throw new VaultError(`Content larger than ${MAX_BYTES / 1000} KB.`);
 }
 
 export async function createNote(repo: Repo, path: string, content: string, opts: WriteOpts = {}): Promise<WriteResult> {
@@ -37,13 +37,13 @@ export async function createNote(repo: Repo, path: string, content: string, opts
   if (!isProtected(p)) {
     const { fm } = parseNote(p, content);
     if (!fm.type || !fm.created || !fm.tags)
-      throw new VaultError("Nota nova precisa de frontmatter com tags, type e created (YYYY-MM-DD). Veja get_skill('dump').");
+      throw new VaultError("A new note needs frontmatter with tags, type and created (YYYY-MM-DD). See get_skill('dump').");
   }
-  if (await repo.get(p)) throw new VaultError(`"${p}" já existe. Use read_note + edit_note ou append_to_note.`);
+  if (await repo.get(p)) throw new VaultError(`"${p}" already exists. Use read_note + edit_note or append_to_note.`);
   try {
     return { path: p, sha: await repo.put(p, content, `vault-mcp: create ${p}`) };
   } catch (e) {
-    if (e instanceof ConflictError) throw new VaultError(`"${p}" já existe.`);
+    if (e instanceof ConflictError) throw new VaultError(`"${p}" already exists.`);
     throw e;
   }
 }
@@ -51,10 +51,10 @@ export async function createNote(repo: Repo, path: string, content: string, opts
 export async function editNote(repo: Repo, path: string, baseSha: string, edits: Edit[], opts: WriteOpts = {}): Promise<WriteResult> {
   const p = check(path, opts);
   const cur = await repo.get(p);
-  if (!cur) throw new VaultError(`"${p}" não existe.`);
+  if (!cur) throw new VaultError(`"${p}" does not exist.`);
   edits.forEach((e) => assertNoTemplaterCode(e.new_text));
   if (cur.sha !== baseSha)
-    throw new ConflictError(`"${p}" mudou desde a leitura (sha atual ${cur.sha}). Releia com read_note e refaça a edição.`);
+    throw new ConflictError(`"${p}" changed since it was read (current sha ${cur.sha}). Read it again with read_note and redo the edit.`);
   const next = applyEdits(cur.text, edits);
   size(next);
   return { path: p, sha: await repo.put(p, next, `vault-mcp: edit ${p}`, cur.sha) };
@@ -67,7 +67,7 @@ export function appendText(doc: string, text: string, heading?: string): string 
   const lines = doc.split("\n");
   const want = heading.replace(/^#+\s*/, "").trim().toLowerCase();
   const at = lines.findIndex((l) => /^#{1,6}\s/.test(l) && l.replace(/^#+\s*/, "").trim().toLowerCase() === want);
-  if (at < 0) throw new VaultError(`Seção "${heading}" não encontrada. Use read_note para ver os títulos, ou omita heading.`);
+  if (at < 0) throw new VaultError(`Section "${heading}" not found. Use read_note to see the headings, or omit heading.`);
   const level = lines[at].match(/^#+/)![0].length;
   let end = lines.length;
   for (let i = at + 1; i < lines.length; i++) {
@@ -89,7 +89,7 @@ export async function appendToNote(repo: Repo, path: string, text: string, headi
     let cur = await repo.get(p);
     let base = cur?.text;
     if (!cur) {
-      if (!DAILY.test(p)) throw new VaultError(`"${p}" não existe. Use create_note.`);
+      if (!DAILY.test(p)) throw new VaultError(`"${p}" does not exist. Use create_note.`);
       const tpl = await repo.get("Templates/Diário.md");
       const day = new Date(`${p.slice(7, 17)}T12:00:00-03:00`); // the note's own date, not today
       base = renderTemplate(tpl?.text ?? '---\ntags: [diario]\ntype: pessoal\ncreated: <% tp.date.now("YYYY-MM-DD") %>\n---\n', day);
@@ -112,8 +112,8 @@ export async function moveNote(repo: Repo, from: string, to: string, opts: Write
   const b = check(to, opts);
   if (a === b) throw new VaultError("Origem e destino iguais.");
   const src = await repo.get(a);
-  if (!src) throw new VaultError(`"${a}" não existe.`);
-  if (await repo.get(b)) throw new VaultError(`"${b}" já existe; não sobrescrevo.`);
+  if (!src) throw new VaultError(`"${a}" does not exist.`);
+  if (await repo.get(b)) throw new VaultError(`"${b}" already exists; not overwriting.`);
   await repo.move(a, b, `vault-mcp: move ${a} -> ${b}`);
   return { path: b, sha: src.sha, from: a };
 }

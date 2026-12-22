@@ -9,11 +9,11 @@ if (!url || !secret) throw new Error("usage: WEBHOOK_SECRET=... node eval/run.mj
 const golden = JSON.parse(readFileSync(new URL("./golden.json", import.meta.url)));
 
 const CONFIGS = [
-  { name: "híbrida + rerank", mode: "hybrid", rerank: true },
-  { name: "híbrida", mode: "hybrid", rerank: false },
-  { name: "semântica + rerank", mode: "semantic", rerank: true },
-  { name: "só semântica", mode: "semantic", rerank: false },
-  { name: "só palavra-chave", mode: "keyword", rerank: false },
+  { name: "hybrid + rerank", mode: "hybrid", rerank: true },
+  { name: "hybrid", mode: "hybrid", rerank: false },
+  { name: "semantic + rerank", mode: "semantic", rerank: true },
+  { name: "semantic only", mode: "semantic", rerank: false },
+  { name: "keyword only", mode: "keyword", rerank: false },
 ];
 
 async function run(cfg) {
@@ -29,20 +29,20 @@ async function run(cfg) {
 }
 
 const pct = (x) => `${Math.round(x * 100)}%`;
-const lines = [`# Eval de busca — ${new Date().toISOString().slice(0, 16).replace("T", " ")} UTC`, "", `${golden.length} perguntas (\`eval/golden.json\`).`, "",
-  "| Configuração | Recall@1 | Recall@3 | Recall@5 | MRR |", "|---|---|---|---|---|"];
+const lines = [`# Retrieval eval — ${new Date().toISOString().slice(0, 16).replace("T", " ")} UTC`, "", `${golden.length} questions (\`eval/golden.json\`).`, "",
+  "| Configuration | Recall@1 | Recall@3 | Recall@5 | MRR |", "|---|---|---|---|---|"];
 const detail = [];
 for (const cfg of CONFIGS) {
   const results = await run(cfg);
   const s = score(results, golden);
   lines.push(`| ${cfg.name} | ${pct(s.recall[1])} | ${pct(s.recall[3])} | ${pct(s.recall[5])} | ${s.mrr.toFixed(2)} |`);
   console.log(cfg.name, s.recall, s.mrr.toFixed(3));
-  detail.push("", `## ${cfg.name}: perguntas que não acertaram de primeira`, "");
+  detail.push("", `## ${cfg.name}: questions not answered first`, "");
   golden.forEach((g, i) => {
     if (s.ranks[i] !== 1)
-      detail.push(`- **${g.q}** (${g.kind}) — esperado \`${g.expect[0]}\`, rank ${s.ranks[i] ?? "—"}; veio: ${results[i].paths.slice(0, 3).map((p) => `\`${p}\``).join(", ") || "nada"}`);
+      detail.push(`- **${g.q}** (${g.kind}) — expected \`${g.expect[0]}\`, rank ${s.ranks[i] ?? "—"}; got: ${results[i].paths.slice(0, 3).map((p) => `\`${p}\``).join(", ") || "nothing"}`);
   });
 }
 const file = new URL(`./results/${new Date().toISOString().slice(0, 10)}.md`, import.meta.url);
 writeFileSync(file, [...lines, ...detail, ""].join("\n"));
-console.log("relatório:", file.pathname);
+console.log("report:", file.pathname);

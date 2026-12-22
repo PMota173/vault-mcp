@@ -27,7 +27,7 @@ const getProvider = (env: Env) =>
     clientIdMetadataDocumentEnabled: true,
     scopesSupported: ["vault"],
     refreshTokenTTL: 60 * 60 * 24 * 90,
-    resourceMetadata: { resource: `${env.PUBLIC_URL}/mcp`, authorization_servers: [env.PUBLIC_URL], resource_name: "Vault do Pedro" },
+    resourceMetadata: { resource: `${env.PUBLIC_URL}/mcp`, authorization_servers: [env.PUBLIC_URL], resource_name: "Obsidian vault" },
   }));
 
 export default {
